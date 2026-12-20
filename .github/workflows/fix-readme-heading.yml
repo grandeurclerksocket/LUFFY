@@ -1,0 +1,36 @@
+name: Fix README heading
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Restore contributing heading
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('README.md')
+          text = path.read_text()
+          old = '\n# 🤝 Contributing\n'
+          new = '\n## 🤝 Contributing\n'
+          if old not in text:
+              raise SystemExit('Expected heading was not found')
+          path.write_text(text.replace(old, new, 1))
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -f .github/workflows/fix-readme-heading.yml
+          git add README.md
+          git commit -m "docs: restore contributing heading"
+          git push origin HEAD:dev
